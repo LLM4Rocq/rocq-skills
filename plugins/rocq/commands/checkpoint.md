@@ -32,11 +32,10 @@ Creates a checkpoint with per-file and project-wide build verification, axiom ch
    ```bash
    make -f CoqMakefile   # or coq_makefile generated Makefile
    ```
-3. **Check Axioms** - Verify no unwanted custom axioms:
-   ```bash
-   bash "$ROCQ_SCRIPTS/check_axioms.sh" .
-   ```
-   Or via MCP: `rocq_query("Print Assumptions theorem_name.")` for each theorem.
+3. **Check assumptions** using the [local assurance profile](../lib/assurance/README.md). Request the owned inventory of the project
+   scope and explicitly list fully qualified theorem targets wherever the checkpoint asserts their
+   dependency policy. Run in enforcing mode. Proceed after the caller validates a complete PASS
+   for its current request with exit 0. Report a missing profile or incomplete result before staging.
 4. **Count Admitted** - Report current Admitted count:
    ```bash
    ${ROCQ_PYTHON_BIN:-python3} "$ROCQ_SCRIPTS/admitted_analyzer.py" . --format=summary

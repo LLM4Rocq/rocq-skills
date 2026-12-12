@@ -11,7 +11,7 @@ Use this skill whenever you're editing Rocq proofs, debugging Rocq builds, forma
 
 **Search before prove.** Many mathematical facts already exist in the Coq standard library, MathComp, or other installed packages. Search exhaustively before writing tactics.
 
-**Build incrementally.** Rocq's type checker is your test suite — if it compiles with no `Admitted` and standard axioms only, the proof is sound.
+**Build incrementally.** Rocq's type checker is your test suite. Compiling with no `Admitted` is not enough on its own: assumption checks need a validated complete PASS from the [local assurance profile](../../lib/assurance/README.md) under the selected policy.
 
 **Respect scope.** Follow the user's preference: fill one `Admitted`, its transitive dependencies, all `Admitted` in a file, or everything. Ask if unclear.
 
@@ -168,7 +168,7 @@ See [admitted-filling.md](references/admitted-filling.md) for the full scratch-w
 | Script | Purpose | Output |
 |--------|---------|--------|
 | `admitted_analyzer.py` | Find Admitted/admit with context | text (default), json, markdown, summary |
-| `check_axioms.sh` | Check for non-standard axioms | text |
+| `check_axioms.sh` | Audit owned declarations and explicit theorem targets under a pinned policy | JSON |
 | `smart_search.sh` | Multi-source library search | text |
 | `find_golfable.py` | Detect optimization patterns | JSON |
 | `find_usages.sh` | Find declaration usages | text |
@@ -178,7 +178,7 @@ See [admitted-filling.md](references/admitted-filling.md) for the full scratch-w
 **Invocation contract:** Never run bare script names. Always use:
 - Python: `${ROCQ_PYTHON_BIN:-python3} "$ROCQ_SCRIPTS/script.py" ...`
 - Shell: `bash "$ROCQ_SCRIPTS/script.sh" ...`
-- Report-only calls: add `--report-only` to `admitted_analyzer.py`, `check_axioms.sh` — suppresses exit 1 on findings; real errors still exit 1. Do not use in gate commands like `/rocq:checkpoint`.
+- Follow the [local assurance profile](../../lib/assurance/README.md) for assumption checks. Report-only preserves the semantic result and returns 0 for a complete violation. Enforcing gates require a validated complete PASS with exit 0. The admission analyzer is advisory.
 - Keep stderr visible for Rocq scripts (no `/dev/null` redirection), so real errors are not hidden.
 
 If `$ROCQ_SCRIPTS` is unset or missing, run `/rocq:doctor` and stay MCP-only until resolved.
@@ -208,13 +208,13 @@ When editing `.v` files without invoking a command, the skill runs **one bounded
 A proof is complete when:
 - `rocq_compile` passes (or `coqc` / project build passes)
 - Zero `Admitted`/`admit` in agreed scope
-- Only standard axioms (check via `rocq_query("Print Assumptions theorem_name.")`)
+- A validated complete PASS for the explicit theorem targets and required inventory under the [local assurance profile](../../lib/assurance/README.md)
 - `rocq_verify` confirms proof correctness (sandboxed verification)
 - No statement changes without permission
 
 Verification ladder: `rocq_check(body)` per-tactic → `rocq_compile(source)` file gate → project build (`make` or `coq_makefile`) project gate only. See [cycle-engine: Build Target Policy](references/cycle-engine.md#build-target-policy).
 
-**Standard axioms** (not flagged): `Coq.Logic.Classical_Prop` axioms (`classic`, `NNPP`), `Coq.Logic.FunctionalExtensionality` (`functional_extensionality`), `Coq.Logic.PropExtensionality` (`propositional_extensionality`), `Coq.Logic.ProofIrrelevance` (`proof_irrelevance`). All others reported as non-standard.
+Strict policy rejects all in-scope compiled assumptions. An explicit policy can approve pinned qualified names with matching type and declaring object identity. Use native and MCP output as advisory evidence.
 
 ## Common Fixes
 

@@ -88,4 +88,4 @@ claude mcp add --transport stdio --scope project rocq-mcp -- uvx rocq-mcp
 
 ## License & Citation
 
-MIT licensed. See [LICENSE](LICENSE) for more information.
+Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE).
