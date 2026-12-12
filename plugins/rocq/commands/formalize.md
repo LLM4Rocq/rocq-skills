@@ -81,11 +81,15 @@ Offer the depth-check menu: show source / show proof state / alternative formali
 
 Output format follows `--presentation`: `informal` → prose with math notation; `supporting` → prose with selective Rocq snippets; `formal` → Rocq code blocks as primary content.
 
-### Standard Axiom Whitelist
+### Assumption Policy
 
-`classic`, `functional_extensionality`, `propositional_extensionality`, `proof_irrelevance` — not flagged. All others reported as non-standard.
+A non-standard axiom is a compiled assumption disallowed by the selected
+assurance policy. The strict default disallows every in-scope compiled
+assumption, including admitted proofs and admitted generated obligations.
+A pinned approval binds the exact qualified name, type fingerprint and
+declaring object digest of the assumption identified by the assurance report.
 
-Always run `bash "$ROCQ_SCRIPTS/check_axioms.sh" <target> --report-only` or `rocq_query("Print Assumptions ...")` before presenting final results.
+Before presenting assurance results, use the [local assurance profile](../lib/assurance/README.md) with owned scope and explicit fully qualified theorem targets. Report the validated verdict and coverage. Native and MCP assumption queries can assist investigation.
 
 ## Safety
 

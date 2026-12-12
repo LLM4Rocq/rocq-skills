@@ -14,19 +14,21 @@ model: opus
 ## Actions
 
 1. **Audit current state**:
-   - Use `rocq_query("Print Assumptions theorem_name.")` for each theorem
-   - Use `bash $ROCQ_SCRIPTS/check_axioms.sh FILE.v` for file-wide audit
+   - Run the [local assurance profile](../lib/assurance/README.md) for the owned file scope and an explicit set of fully qualified theorem targets. Use native assumption queries to investigate paths.
+   - Record the scoped compiled assumptions, policy, verdict and coverage
+     as the baseline.
    - Use `bash $ROCQ_SCRIPTS/find_usages.sh axiom_name` for dependency inventory
 
    > **MCP canary:** If `rocq_query` is missing from context, emit
-   > "Rocq MCP tools unavailable in this subagent context" and fall back
-   > to `$ROCQ_SCRIPTS/check_axioms.sh` and `coqc` for validation.
+   > "Rocq MCP tools unavailable in this subagent context" and use `coqc`
+   > for compilation. Assumption checks still require the local assurance
+   > profile. Without it, report the assumption audit as incomplete.
 
 2. **Propose migration plan** (~500-800 tokens):
    ```markdown
    ## Axiom Elimination Plan
-   **Total custom axioms:** N
-   **Target:** 0
+   **Compiled assumptions in scope** N
+   **Selected for elimination** M
 
    ### Inventory
    1. **axiom_1** - Type: [library_search|compositional|structural]
@@ -35,62 +37,68 @@ model: opus
    ### Elimination Order
    Phase 1: Low-hanging fruit (library_search)
    Phase 2: Medium difficulty (compositional)
-   Phase 3: Hard cases (structural/convert to Admitted)
+   Phase 3: Hard cases (structural refactoring)
    ```
 
 3. **Execute batch by batch** - For each axiom:
    - Search via MCP first (`rocq_query("Search ...")`), then script fallback
    - If found: import and replace
    - If not: compose from library lemmas
-   - If stuck: convert to `Theorem ... Admitted.`
-   - Verify: `rocq_compile` per edit, axiom count decreased; `rocq_verify` for final check
+   - If stuck, record the declaration as an open proof obligation. Count
+     any draft using `Admitted` as a compiled assumption.
+   - Compile each edit. Rerun the local assurance profile for the affected
+     owned files and theorem targets under the same policy. Credit an
+     elimination when the refactoring and a complete, bound report confirm
+     that the assumption is gone. Record any new assumptions and coverage
+     gaps.
 
-4. **Report progress** after each elimination and final summary
+4. **Report progress** after each batch and summarize the remaining obligations.
 
 ## Output
 
 Per-axiom report (~200-400 tokens):
 ```markdown
-## Axiom Eliminated: axiom_name
-**Strategy:** library_import/compositional/converted_to_admitted
-**Changes:** [imports, helpers]
-**Verification:** Compile pass, Count N→N-1
+## Axiom Elimination Progress
+**Declaration** qualified axiom name
+**Status** eliminated / open / unverified
+**Strategy** library proof / composition / structural refactoring
+**Evidence** build result, scoped assurance verdict and coverage
+**Open obligation** statement and affected targets, if applicable
 ```
 
 Final summary (~300-500 tokens):
 ```markdown
-## Axiom Elimination Complete
-**Starting:** N, **Ending:** M
-**By strategy:** X library, Y compositional, Z admitted
-**Files changed:** K
+## Axiom Elimination Summary
+**Verified eliminations** declarations and strategies
+**Open obligations** declarations, including any using Admitted
+**Compiled assumptions** measured before/after counts, or gaps in coverage
+**Files changed** K
 ```
 
 ## Constraints
 
 - Lemma search required before proving (MCP-first, script fallback)
-- Compile and verify after EACH elimination
+- Compile each edit and audit each batch
 - May NOT add new axioms while eliminating
 - May NOT skip lemma search
 - May NOT break dependent theorems
-- Must track axiom count (trending down)
+- Track comparable compiled assumption counts and report open obligations
 - Follow Rocq 80-char line width convention
 
-## Standard Axioms (not flagged)
+## Assumption Policy
 
-These are considered standard and acceptable:
-- `Coq.Logic.Classical_Prop` axioms (`classic`, `NNPP`)
-- `Coq.Logic.FunctionalExtensionality` (`functional_extensionality`)
-- `Coq.Logic.PropExtensionality` (`propositional_extensionality`)
-- `Coq.Logic.ProofIrrelevance` (`proof_irrelevance`)
-- `Coq.Reals.Rdefinitions` axioms (real number axioms)
-
-All others are flagged as custom/non-standard.
+The strict default reports every in-scope compiled assumption, including
+admitted proofs and admitted generated obligations. A pinned approval binds
+the assumption's exact qualified name, type fingerprint and declaring object
+digest. For a proved lemma, use the underlying assumption identified by the
+assurance report. See the [axiom-elimination reference](../skills/rocq/references/axiom-elimination.md#compiled-assumptions-and-policy)
+for examples.
 
 ## Tools
 
 **MCP-first:**
 ```
-rocq_query("Print Assumptions theorem_name.")  # Axiom audit
+rocq_query("Print Assumptions theorem_name.")  # Advisory dependency investigation
 rocq_query("Search ...")                        # Library search
 rocq_start(file, theorem)                       # Proof session
 rocq_check(body)                                # Execute tactics
@@ -101,7 +109,7 @@ rocq_verify(proof, ...)                         # Sandboxed verification
 
 **Scripts:**
 ```bash
-$ROCQ_SCRIPTS/check_axioms.sh          # Axiom check
+# Run the pinned local assurance profile for the affected files and theorem targets.
 $ROCQ_SCRIPTS/find_usages.sh           # Dependency analysis
 $ROCQ_SCRIPTS/smart_search.sh          # Search fallback
 ```

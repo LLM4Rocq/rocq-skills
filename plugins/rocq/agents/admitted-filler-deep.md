@@ -91,7 +91,7 @@ rocq_verify(proof, ...)                # Sandboxed verification
 **Scripts:**
 ```bash
 $ROCQ_SCRIPTS/admitted_analyzer.py     # Context analysis
-$ROCQ_SCRIPTS/check_axioms.sh         # Verify no axioms
+# Use the pinned local assurance profile for affected files and explicit theorem targets.
 $ROCQ_SCRIPTS/find_usages.sh          # Dependency analysis
 $ROCQ_SCRIPTS/smart_search.sh         # Search fallback
 coqc <file.v>                          # File gate (after MCP checks)
